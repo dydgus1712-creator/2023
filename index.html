@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>2023 IT경진대회 모바일기반 예선</title>
+<style>
+  :root{
+    --bg:#eef1f6; --card:#ffffff; --line:#e4e7ee; --line2:#d3d7e0;
+    --txt:#1b2330; --muted:#6b7280; --hint:#9aa1ad;
+    --brand:#2f6bff; --brand-d:#1f4fd0; --brand-l:#eaf1ff;
+    --dark:#161d2e; --dark2:#222b40;
+    --ok:#15a05a; --ok-l:#e7f6ee; --bad:#e23b3b; --bad-l:#fdeaea;
+    --amber:#b9760f; --amber-l:#fdf3df; --warnbg:#fff8e8;
+    --r:16px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{font-family:'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',-apple-system,BlinkMacSystemFont,sans-serif;
+    background:var(--bg);color:var(--txt);-webkit-font-smoothing:antialiased;line-height:1.6;}
+  .app{max-width:480px;margin:0 auto;min-height:100vh;background:var(--bg);position:relative;display:flex;flex-direction:column;}
+  .hidden{display:none!important;}
+  button{font-family:inherit;}
+
+  /* ============ LOGIN ============ */
+  .pad{padding:22px 18px 40px;}
+  .login-card{background:var(--card);border-radius:20px;padding:0;overflow:hidden;
+    box-shadow:0 6px 24px rgba(30,50,90,.08);margin-top:18px;}
+  .lc-head{background:var(--brand-l);padding:20px 20px 18px;display:flex;gap:13px;align-items:flex-start;}
+  .lc-ic{flex:none;width:46px;height:46px;border-radius:13px;background:var(--brand);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:22px;}
+  .lc-head h1{margin:0;font-size:19px;font-weight:800;letter-spacing:-.4px;}
+  .lc-head p{margin:4px 0 0;font-size:12.5px;color:var(--muted);}
+  .lc-body{padding:22px 20px 24px;}
+  .flabel{font-size:14.5px;font-weight:800;margin:0 0 9px;display:flex;gap:6px;align-items:center;}
+  .flabel .n{color:var(--brand);}
+  .fgroup{margin-bottom:20px;}
+  .selectbox{width:100%;padding:15px 16px;border:1.5px solid var(--line2);border-radius:13px;
+    background:var(--card);font-size:15px;color:var(--hint);text-align:left;cursor:pointer;
+    display:flex;justify-content:space-between;align-items:center;}
+  .selectbox.filled{color:var(--txt);font-weight:600;}
+  .selectbox .chev{color:var(--brand);font-size:13px;}
+  .finput{width:100%;padding:15px 16px;border:1.5px solid var(--line2);border-radius:13px;
+    font-size:15px;outline:none;background:var(--card);color:var(--txt);}
+  .finput:focus{border-color:var(--brand);}
+  .fhint{font-size:11.5px;color:var(--hint);margin:7px 2px 0;}
+  .timenote{background:#f3f5f9;border-radius:12px;padding:13px;text-align:center;font-size:12.5px;
+    color:var(--muted);margin-bottom:20px;}
+  .login-btn{width:100%;padding:17px;background:var(--brand);color:#fff;border:none;border-radius:14px;
+    font-size:16px;font-weight:800;cursor:pointer;letter-spacing:-.3px;}
+  .login-btn:active{transform:scale(.99);}
+  .login-foot{text-align:center;margin-top:18px;font-size:12.5px;color:var(--muted);}
+  .login-foot .lk{color:var(--brand);font-weight:700;}
+  .login-foot .home{margin-top:14px;color:var(--muted);}
+
+  /* bottom sheet (참가부문 / 문항이동) */
+  .mask{position:fixed;inset:0;background:rgba(15,22,40,.45);z-index:50;display:none;}
+  .mask.open{display:block;}
+  .sheet{position:absolute;bottom:0;left:0;right:0;background:var(--card);border-radius:22px 22px 0 0;
+    max-width:480px;margin:0 auto;animation:up .25s ease;max-height:82vh;display:flex;flex-direction:column;}
+  @keyframes up{from{transform:translateY(100%);}to{transform:none;}}
+  .sheet-grip{width:42px;height:5px;background:#d7dbe3;border-radius:5px;margin:11px auto 0;}
+  .sheet h3{margin:0;padding:14px 22px 6px;font-size:17px;font-weight:800;text-align:center;}
+  .sheet-scroll{overflow-y:auto;padding:8px 0 0;}
+  .opt-row{padding:17px 24px;font-size:16px;font-weight:700;cursor:pointer;border-bottom:1px solid #f1f3f7;}
+  .opt-row:active{background:#f5f7fb;}
+  .sheet-close{margin:12px 18px calc(16px + env(safe-area-inset-bottom));padding:15px;background:#f1f3f7;
+    border:none;border-radius:13px;font-size:15px;font-weight:700;color:var(--muted);width:calc(100% - 36px);cursor:pointer;}
+
+  /* sheet header style for 문항이동 */
+  .sheet-bar{display:flex;align-items:center;justify-content:space-between;padding:18px 20px 10px;}
+  .sheet-bar h3{padding:0;font-size:17px;text-align:left;}
+  .sheet-x{width:30px;height:30px;border-radius:50%;background:var(--brand-l);color:var(--brand);
+    border:none;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+  .jumplist{padding:4px 16px calc(16px + env(safe-area-inset-bottom));overflow-y:auto;}
+  .jump-item{padding:16px 18px;background:#f7f9fc;border:1px solid #eef1f6;border-radius:13px;
+    margin-bottom:10px;font-size:15px;font-weight:600;cursor:pointer;display:flex;justify-content:space-between;align-items:center;}
+  .jump-item:active{background:#eef2f8;}
+  .jump-item .st{font-size:12px;font-weight:700;}
+  .jump-item .st.saved{color:var(--brand);}
+  .jump-item .st.none{color:var(--bad);}
+
+  /* ============ NOTICE ============ */
+  .notice-card{background:var(--card);border-radius:18px;padding:0;overflow:hidden;margin-top:8px;
+    box-shadow:0 6px 24px rgba(30,50,90,.07);}
+  .nc-head{background:var(--warnbg);padding:16px 18px;display:flex;align-items:center;gap:10px;
+    border-bottom:1px solid #f4e6c0;}
+  .nc-head .w{font-size:22px;}
+  .nc-head h2{margin:0;font-size:17px;font-weight:800;}
+  .nc-body{padding:18px;}
+  .time-badge{background:var(--brand-l);border-radius:14px;padding:16px;text-align:center;margin-bottom:18px;}
+  .time-badge .who{font-size:13px;color:var(--muted);}
+  .time-badge .who b{color:var(--brand);font-weight:800;}
+  .time-badge .big{font-size:36px;font-weight:900;letter-spacing:-1px;margin-top:2px;}
+  .nlist{list-style:none;margin:0;padding:0;}
+  .nlist li{position:relative;padding:9px 0 9px 18px;font-size:14px;color:var(--txt);line-height:1.6;word-break:keep-all;}
+  .nlist li::before{content:'•';position:absolute;left:2px;color:var(--brand);font-weight:900;}
+  .nlist li.warn::before{color:var(--bad);}
+  .nlist b{font-weight:800;color:var(--brand);}
+  .nlist .tagk{display:inline-block;background:#e9edf5;border-radius:5px;padding:1px 7px;font-size:12px;font-weight:800;color:#444;}
+  .start-btn{width:100%;padding:18px;background:var(--brand);color:#fff;border:none;border-radius:16px;
+    font-size:17px;font-weight:800;cursor:pointer;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:9px;}
+  .back-link{display:block;text-align:center;margin-top:16px;font-size:13px;color:var(--muted);text-decoration:underline;cursor:pointer;background:none;border:none;width:100%;}
+
+  /* ============ EXAM ============ */
+  .ehead{position:sticky;top:0;z-index:20;background:var(--dark);color:#fff;
+    display:flex;align-items:center;justify-content:space-between;padding:15px 18px;}
+  .ehead .qno{font-size:15px;font-weight:800;}
+  .etimer{background:var(--bad);color:#fff;font-size:13px;font-weight:800;padding:5px 12px;border-radius:20px;
+    display:flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums;}
+  .estage{padding:16px 14px 110px;}
+  .qbar{background:var(--brand-l);border-radius:14px;padding:15px 16px;display:flex;align-items:center;
+    justify-content:space-between;margin-bottom:14px;cursor:pointer;}
+  .qbar .l{display:flex;align-items:center;gap:9px;font-size:16px;font-weight:800;color:var(--txt);}
+  .qbar .l .ic{color:var(--brand);}
+  .qbar .chev{color:var(--brand);}
+  .qbody{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 16px;margin-bottom:14px;}
+  .qtag2{display:inline-block;font-size:11px;font-weight:800;padding:3px 9px;border-radius:7px;margin-bottom:10px;
+    background:#eef1f6;color:var(--muted);}
+  .qtag2.short{background:var(--amber-l);color:var(--amber);}
+  .qtag2.task{background:#ede7fb;color:#5b3fb0;}
+  .qtag2.visa{background:#e4f3ee;color:#0f7a52;}
+  .qpts2{float:right;font-size:12px;font-weight:700;color:var(--hint);margin-top:2px;}
+  .qtext2{font-size:15.5px;font-weight:700;line-height:1.7;word-break:keep-all;letter-spacing:-.2px;}
+  .qimg2{margin:14px 0 2px;text-align:center;}
+  .qimg2 img{max-width:100%;border:1px solid var(--line);border-radius:10px;}
+
+  .opts2{display:flex;flex-direction:column;gap:10px;}
+  .opt2{display:flex;align-items:flex-start;gap:10px;padding:14px 14px;background:var(--card);
+    border:1.5px solid var(--line);border-radius:12px;cursor:pointer;transition:all .12s;}
+  .opt2:active{transform:scale(.995);}
+  .opt2.sel{border-color:var(--brand);background:var(--brand-l);box-shadow:0 0 0 1px var(--brand) inset;}
+  .opt2 .mk{flex:none;font-size:16px;color:var(--muted);padding-top:1px;}
+  .opt2.sel .mk{color:var(--brand);}
+  .opt2 .tx{font-size:14.5px;line-height:1.55;word-break:keep-all;letter-spacing:-.2px;}
+
+  .field2{margin-top:4px;}
+  .field2 .lbl2{font-size:13px;font-weight:700;color:var(--muted);margin-bottom:8px;}
+  .field2 input[type=text]{width:100%;padding:14px 15px;font-size:16px;border:1.5px solid var(--line2);
+    border-radius:12px;outline:none;background:var(--card);color:var(--txt);}
+  .field2 input[type=text]:focus{border-color:var(--brand);}
+  .longinput{width:100%;min-height:180px;padding:14px 15px;font-size:14.5px;line-height:1.7;
+    border:1.5px solid var(--line2);border-radius:12px;outline:none;background:var(--card);
+    color:var(--txt);font-family:inherit;resize:vertical;}
+  .longinput:focus{border-color:var(--brand);}
+  .cardno-row{display:flex;gap:7px;}
+  .cardno-box{flex:1;min-width:0;padding:12px 6px;font-size:15px;text-align:center;
+    border:1.5px solid var(--line2);border-radius:10px;outline:none;background:var(--card);
+    color:var(--txt);font-family:inherit;letter-spacing:1px;}
+  .cardno-box:focus{border-color:var(--brand);}
+  .cardsel{width:100%;padding:12px 13px;font-size:15px;border:1.5px solid var(--line2);border-radius:11px;
+    background:var(--card);color:var(--txt);outline:none;appearance:none;-webkit-appearance:none;padding-right:26px;
+    background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%236b7280'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 10px center;}
+  .cardsel:focus{border-color:var(--brand);}
+  .sform{}
+  .sf-group{padding:14px 0;border-bottom:1px solid #f0f2f6;}
+  .sf-group:last-child{border-bottom:none;}
+  .sf-glabel{font-size:14px;font-weight:800;color:var(--txt);margin-bottom:10px;}
+  .sf-opt{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1.5px solid var(--line);
+    border-radius:11px;margin-bottom:8px;cursor:pointer;transition:all .12s;background:var(--card);}
+  .sf-opt:last-child{margin-bottom:0;}
+  .sf-opt.on{border-color:var(--brand);background:var(--brand-l);}
+  .sf-radio{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line2);
+    display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--brand);background:var(--card);}
+  .sf-opt.on .sf-radio{border-color:var(--brand);}
+  .sf-otxt{font-size:14px;line-height:1.5;word-break:keep-all;flex:1;}
+  .sf-num{width:60px;flex:none;padding:7px 8px;font-size:14px;text-align:center;border:1.5px solid var(--line2);
+    border-radius:8px;outline:none;background:var(--card);color:var(--txt);font-family:inherit;}
+  .sf-num:focus{border-color:var(--brand);}
+  .sf-text{width:100%;padding:12px 13px;font-size:15px;border:1.5px solid var(--line2);
+    border-radius:11px;outline:none;background:var(--card);color:var(--txt);font-family:inherit;}
+  .sf-text:focus{border-color:var(--brand);}
+
+  .visa-form2{margin-top:2px;}
+  .vh{font-size:15px;font-weight:900;letter-spacing:.4px;margin:4px 0 2px;}
+  .vsub{font-size:12px;color:var(--muted);margin-bottom:14px;}
+  .vrow2{margin-bottom:13px;}
+  .vrow2 .lbl2{font-size:13px;font-weight:700;color:var(--muted);margin-bottom:6px;}
+  .vrow2 input[type=text]{width:100%;padding:12px 13px;font-size:15px;border:1.5px solid var(--line2);
+    border-radius:11px;outline:none;text-transform:uppercase;background:var(--card);color:var(--txt);}
+  .vrow2 input[type=text]:focus{border-color:var(--brand);}
+  .date-row2{display:flex;gap:8px;}
+  .date-row2 select{flex:1;padding:12px 8px;font-size:14px;border:1.5px solid var(--line2);border-radius:11px;
+    background:var(--card);color:var(--txt);outline:none;appearance:none;-webkit-appearance:none;padding-right:24px;
+    background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%236b7280'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 9px center;}
+
+  .task-box2{background:#f6f3fe;border:1px dashed #c9b9f0;border-radius:12px;padding:15px;margin-bottom:4px;}
+  .task-box2 .t{font-size:13px;font-weight:800;color:#5b3fb0;margin-bottom:7px;}
+  .task-box2 p{margin:0;font-size:13px;color:#5a4a86;line-height:1.6;}
+  .task-self2{margin-top:14px;}
+  .task-self2 .lbl2{font-size:13px;font-weight:700;color:var(--muted);margin-bottom:8px;}
+  .selfbtns2{display:flex;gap:8px;}
+  .selfbtn2{flex:1;padding:13px;border:1.5px solid var(--line2);border-radius:11px;background:var(--card);
+    font-size:14px;font-weight:800;color:var(--muted);cursor:pointer;}
+  .selfbtn2.on-done{border-color:var(--ok);background:var(--ok-l);color:var(--ok);}
+  .selfbtn2.on-skip{border-color:var(--line2);background:#f4f5f8;}
+
+  /* footer nav */
+  .enav{position:fixed;bottom:0;left:0;right:0;z-index:20;background:var(--card);border-top:1px solid var(--line);
+    padding:11px 12px;padding-bottom:calc(11px + env(safe-area-inset-bottom));}
+  .enav-in{max-width:480px;margin:0 auto;display:flex;gap:9px;}
+  .nbtn{padding:15px 10px;border-radius:13px;font-size:15px;font-weight:800;cursor:pointer;border:none;letter-spacing:-.3px;}
+  .nbtn:active{transform:scale(.98);}
+  .nbtn-sub{flex:none;min-width:78px;background:#eef1f6;color:var(--muted);}
+  .nbtn-save{flex:1;background:var(--brand);color:#fff;}
+  .nbtn-next{flex:none;min-width:78px;background:var(--dark);color:#fff;}
+  .nbtn-end{flex:none;min-width:96px;background:var(--dark);color:#fff;}
+
+  /* alert popup */
+  .alert-mask{position:fixed;inset:0;background:rgba(15,22,40,.5);z-index:60;display:none;
+    align-items:center;justify-content:center;padding:32px;}
+  .alert-mask.open{display:flex;}
+  .alert-box{background:#fff;border-radius:20px;padding:28px 24px 0;width:100%;max-width:330px;
+    text-align:center;animation:pop .2s ease;overflow:hidden;}
+  @keyframes pop{from{transform:scale(.92);opacity:0;}to{transform:scale(1);opacity:1;}}
+  .alert-ic{width:60px;height:60px;border-radius:50%;background:var(--bad-l);color:var(--bad);
+    display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 16px;}
+  .alert-ic.ask{background:var(--brand-l);color:var(--brand);}
+  .alert-box p{margin:0 0 22px;font-size:15.5px;font-weight:700;line-height:1.6;}
+  .alert-actions{display:flex;border-top:1px solid #eef1f5;margin:0 -24px;}
+  .alert-btn{flex:1;padding:16px;background:none;border:none;font-size:16px;font-weight:800;color:var(--brand);cursor:pointer;}
+  .alert-btn.sec{color:var(--muted);border-right:1px solid #eef1f5;}
+
+  /* ============ STATUS (현황표) ============ */
+  .sthead{position:sticky;top:0;z-index:20;background:var(--dark);color:#fff;
+    display:flex;align-items:center;justify-content:space-between;padding:15px 18px;}
+  .sthead .t{font-size:15px;font-weight:800;}
+  .ststage{padding:16px 14px 110px;}
+  .st-titlebar{background:var(--brand-l);border-radius:14px;padding:15px 16px;display:flex;align-items:center;
+    justify-content:space-between;margin-bottom:14px;cursor:pointer;}
+  .st-titlebar .l{display:flex;align-items:center;gap:9px;font-size:16px;font-weight:800;}
+  .st-titlebar .l .ic{color:var(--brand);}
+  .st-board{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;}
+  .st-board .bh{background:var(--dark2);color:#fff;text-align:center;padding:15px;font-size:15px;font-weight:800;}
+  .st-board .bsub{text-align:center;padding:11px;font-size:12px;color:var(--muted);background:#f7f9fc;border-bottom:1px solid #eef1f6;}
+  .st-item{display:flex;align-items:center;justify-content:space-between;padding:16px 16px;border-bottom:1px solid #f1f3f7;cursor:pointer;}
+  .st-item:last-child{border-bottom:none;}
+  .st-item:active{background:#f7f9fc;}
+  .st-item .sn{font-size:14.5px;font-weight:800;}
+  .st-item .sa{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--txt);max-width:60%;text-align:right;}
+  .st-item .sa.none{color:var(--bad);font-weight:800;}
+  .st-item .sa .av{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .st-item .arr{color:var(--hint);font-size:14px;margin-left:4px;}
+
+  .endnav{position:fixed;bottom:0;left:0;right:0;z-index:20;background:var(--card);border-top:1px solid var(--line);
+    padding:11px 12px;padding-bottom:calc(11px + env(safe-area-inset-bottom));}
+  .endnav-in{max-width:480px;margin:0 auto;display:flex;gap:9px;}
+  .ebtn{flex:1;padding:16px;border-radius:13px;font-size:15px;font-weight:800;cursor:pointer;border:none;}
+  .ebtn-end{background:var(--dark);color:#fff;}
+  .ebtn-back{background:#eef1f6;color:var(--muted);}
+
+  /* ============ RESULT ============ */
+  .res{padding:32px 18px 60px;text-align:center;}
+  .res .ic{font-size:46px;}
+  .res h1{font-size:23px;font-weight:900;margin:10px 0 5px;}
+  .res .sub{font-size:13.5px;color:var(--muted);margin-bottom:20px;}
+  .ring{width:160px;height:160px;margin:0 auto 6px;position:relative;}
+  .ring svg{transform:rotate(-90deg);}
+  .ring .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .ring .pct{font-size:38px;font-weight:900;line-height:1;}
+  .ring .lab{font-size:12px;color:var(--muted);margin-top:4px;}
+  .sumrow{display:flex;gap:10px;margin:20px 0;}
+  .sumcell{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px 8px;}
+  .sumcell .v{font-size:24px;font-weight:900;}
+  .sumcell .k{font-size:11.5px;color:var(--muted);margin-top:3px;font-weight:700;}
+  .sumcell.ok .v{color:var(--ok);}
+  .sumcell.bad .v{color:var(--bad);}
+  .rev-title{text-align:left;font-size:16px;font-weight:900;margin:24px 4px 12px;}
+  .rev{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px 15px;margin-bottom:11px;text-align:left;}
+  .rev-h{display:flex;align-items:center;gap:9px;margin-bottom:9px;}
+  .rev-badge{flex:none;width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+    font-size:14px;color:#fff;font-weight:900;}
+  .rev-badge.ok{background:var(--ok);}.rev-badge.bad{background:var(--bad);}.rev-badge.task{background:#5b3fb0;font-size:11px;}
+  .rev-no{font-size:14px;font-weight:900;}
+  .rev-pts{margin-left:auto;font-size:12.5px;font-weight:800;color:var(--muted);}
+  .rev-q{font-size:13px;color:var(--muted);line-height:1.55;margin-bottom:10px;word-break:keep-all;}
+  .rev-ans{font-size:13.5px;line-height:1.75;}
+  .rev-ans .row{display:flex;gap:8px;align-items:flex-start;}
+  .rev-ans .k{flex:none;color:var(--hint);font-weight:800;min-width:60px;}
+  .rev-ans .yours{color:var(--bad);font-weight:800;}.rev-ans .yours.match{color:var(--ok);}
+  .rev-ans .correct{color:var(--ok);font-weight:800;}
+  .retry{width:100%;padding:16px;background:var(--card);color:var(--brand);border:1.5px solid var(--brand);
+    border-radius:14px;font-size:15px;font-weight:900;cursor:pointer;margin-top:10px;}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- ===== 1. LOGIN ===== -->
+  <div id="loginScreen" class="pad">
+    <div class="login-card">
+      <div class="lc-head">
+        <div class="lc-ic">📱</div>
+        <div><h1>모바일 모의시험 인증</h1><p>참가 자격 확인 후 대기실로 이동합니다.</p></div>
+      </div>
+      <div class="lc-body">
+        <div class="fgroup">
+          <div class="flabel"><span class="n">1.</span> 참가부문</div>
+          <button class="selectbox" id="divisionBox" onclick="openDivision()">
+            <span id="divisionText">참가 부문을 선택하세요</span><span class="chev">▾</span>
+          </button>
+        </div>
+        <div class="fgroup">
+          <div class="flabel"><span class="n">2.</span> 접수번호</div>
+          <input class="finput" id="regNo" type="text" maxlength="9" placeholder="영문자 및 숫자 9자리">
+          <div class="fhint">※ 발급받으신 예선 접수번호를 정확히 입력해 주세요.</div>
+        </div>
+        <div class="fgroup">
+          <div class="flabel"><span class="n">3.</span> 성명</div>
+          <input class="finput" id="userName" type="text" placeholder="참가자 본인 성명">
+        </div>
+        <div class="timenote">⏱ 시험 시간은 최초 인증 시점부터 자동 계산됩니다.</div>
+        <button class="login-btn" onclick="enterExam()">시험 입장하기 →</button>
+      </div>
+    </div>
+    <div class="login-foot">
+      <div>접수번호를 잊으셨나요? <span class="lk">접수번호 찾기 ↗</span></div>
+      <div class="home">🏠 홈페이지로 돌아가기</div>
+    </div>
+  </div>
+
+  <!-- ===== 2. NOTICE ===== -->
+  <div id="noticeScreen" class="pad hidden">
+    <div class="notice-card">
+      <div class="nc-head"><span class="w">⚠️</span><h2>모의시험 주의사항</h2></div>
+      <div class="nc-body">
+        <div class="time-badge">
+          <div class="who"><b id="noticeName">참가자</b>님의 시험 시간</div>
+          <div class="big">60분</div>
+        </div>
+        <ul class="nlist">
+          <li>문제를 풀고 <b>저장</b> 버튼을 클릭 후 다음 문제로 이동합니다.</li>
+          <li>문제간 이동시 반드시 화면 내 <b>이동</b> 버튼을 사용해 주세요.</li>
+          <li class="warn">종료 시 현황표 페이지의 <span class="tagk">종료</span> 버튼을 터치해야 합니다.</li>
+          <li>본 모의시험은 실제 시험 대비를 위한 <b>연습 공간</b>입니다.</li>
+        </ul>
+      </div>
+    </div>
+    <button class="start-btn" onclick="beginExam()" style="margin-top:18px">▶ 모의시험 시작하기</button>
+    <button class="back-link" onclick="backToLogin()">로그인 화면으로 돌아가기</button>
+  </div>
+
+  <!-- ===== 3. EXAM ===== -->
+  <div id="examScreen" class="hidden">
+    <div class="ehead">
+      <span class="qno" id="ehQno">문항 1 / 21</span>
+      <span class="etimer" id="ehTimer">⏱ 60분</span>
+    </div>
+    <div class="estage"><div id="qContainer"></div></div>
+    <div class="enav"><div class="enav-in" id="enavInner"></div></div>
+  </div>
+
+  <!-- ===== 4. STATUS ===== -->
+  <div id="statusScreen" class="hidden">
+    <div class="sthead"><span class="t">정답 저장 현황표</span><span class="etimer" id="stTimer">⏱ 60분</span></div>
+    <div class="ststage">
+      <div class="st-titlebar" onclick="openJump()">
+        <div class="l"><span class="ic">≣</span> ★ 정답 저장 현황표</div><span class="chev">▾</span>
+      </div>
+      <div class="st-board">
+        <div class="bh">문항별 정답 저장 현황</div>
+        <div class="bsub">👆 문항을 터치하면 해당 문제로 돌아갑니다.</div>
+        <div id="stList"></div>
+      </div>
+    </div>
+    <div class="endnav"><div class="endnav-in">
+      <button class="ebtn ebtn-end" onclick="confirmEnd()">시험종료</button>
+      <button class="ebtn ebtn-back" onclick="backToExam()">문제로 돌아가기</button>
+    </div></div>
+  </div>
+
+  <!-- ===== 5. RESULT ===== -->
+  <div id="resultScreen" class="hidden res"></div>
+
+  <!-- bottom sheets -->
+  <div class="mask" id="divisionMask" onclick="closeDivision(event)">
+    <div class="sheet" onclick="event.stopPropagation()">
+      <div class="sheet-grip"></div>
+      <h3>참가 부문 선택</h3>
+      <div class="sheet-scroll">
+        <div class="opt-row" onclick="pickDivision('고령층, 장년층')">고령층, 장년층</div>
+        <div class="opt-row" onclick="pickDivision('다문화가족')">다문화가족</div>
+      </div>
+      <button class="sheet-close" onclick="closeDivision()">닫기</button>
+    </div>
+  </div>
+
+  <div class="mask" id="jumpMask" onclick="closeJump(event)">
+    <div class="sheet" onclick="event.stopPropagation()">
+      <div class="sheet-bar"><h3>이동할 문항 선택</h3><button class="sheet-x" onclick="closeJump()">✕</button></div>
+      <div class="jumplist" id="jumpList"></div>
+    </div>
+  </div>
+
+  <!-- alert popup -->
+  <div class="alert-mask" id="alertMask">
+    <div class="alert-box" id="alertBox"></div>
+  </div>
+
+</div>
+
+<script>
+const QUESTIONS = [{"no": 1, "type": "mc", "q": "소비자를 속이기 위해 디자인된 웹이나 앱의 설계 또는 디자인 기법으로 사업자의 이익을 위해 소비자의 착각, 실수, 비합리적인 지출 등을 유도하는 상술을 무엇이라 하는지 찾아보세요.", "opts": ["다크 패턴(Dark Pattern)", "어뷰징(Abusing)", "네이티브 광고(Native Advertising)", "옴니채널(Omni-Channel)", "역쇼루밍(Reverse-Showrooming)"], "answer": 0}, {"no": 2, "type": "mc", "q": "대한민국의 ‘탈춤’이 2022년 유네스코 인류무형유산 등재와 함께 북한도 최종 승인을 받아 북한의 4번째 유네스코 인류무형유산으로 등재됐습니다. 다음 중 북한의 유네스코 인류무형유산이 아닌 것을 찾아보세요.", "opts": ["아리랑", "평양냉면풍습(문화)", "김치담그기", "씨름", "농악"], "answer": 4}, {"no": 3, "type": "mc", "q": "G20(The Group of Twenty)은 19개 국가 및 유럽연합(EU, European Union)으로 구성된 국제기구이며 제18회 G20 정상회의는 인도 뉴델리서 개최합니다. 다음 중 제18회 G20 정상회의의 초청국이 아닌 국가를 찾아보세요.", "opts": ["나이지리아", "네덜란드", "말레이시아", "방글라데시", "싱가포르"], "answer": 2}, {"no": 4, "type": "mc", "q": "국립중앙박물관의 ‘거장의 시선, 사람을 향하다 - 영국 내셔널갤러리 명화전’은 한국과 영국 수교(1883년) 140주년을 기념하여 영국 내셔널갤러리 소장 명화를 국내 최초로 공개하는 전시회입니다. 다음 중 ‘거장의 시선, 사람을 향하다 - 영국 내셔널갤러리 명화전’의 작품이 아닌 것을 찾아보세요.", "opts": ["뒤피 <전기요정>", "라파엘로 <성모자와 세례 요한>", "렘브란트 <63세의 자화상>", "카라바조 <도마뱀에 물린 소년>", "컨스터블 <스트랫퍼드의 종이공장>"], "answer": 0}, {"no": 5, "type": "mc", "q": "2023 제10회 대한민국 독서대전이 고양시에서 개최됩니다. 다음 중 역대 대한민국 독서대전 개최지가 아닌 곳은 어디인지 찾아보세요.", "opts": ["군포", "원주", "제주", "진주", "청주"], "answer": 3}, {"no": 6, "type": "mc", "q": "국가보훈부에서 선정한 2023년 7월 6.25 전쟁영웅은 입대 전 메이저리그 선수였습니다. 입대 전 어느 팀이었는지 찾아보세요.", "opts": ["뉴욕 양키스", "뉴욕 메츠", "텍사스 레인저스", "시카고 컵스", "보스턴 레드삭스"], "answer": 4}, {"no": 7, "type": "mc", "q": "2023년 2월 기준, ‘해양생태계법’에 의거하여 관리하고 있는 해양보호생물은 총 91종입니다. 그중에서 멸종위기에 처한 바닷새 4종을 소재로 한 기념우표를 2023년 7월 14일 발행했습니다. 이번에 발행한 바닷새 4종이 아닌 것을 찾아보세요.", "opts": ["검은머리갈매기", "검은머리물떼새", "알락꼬리마도요", "저어새", "청다리도요사촌"], "answer": 4}, {"no": 8, "type": "mc", "q": "다음 우리말에 대한 설명으로 옳지 않은 것은 무엇인가요?", "opts": ["해사하다 : 얼굴이 희고 곱다랗다.", "헙헙하다 : 배 속이 빈 듯한 느낌이 있다.", "후무리다 : 남의 물건을 슬그머니 훔쳐 가지다.", "훌부시다 : 그릇에 담긴 음식을 남기지 아니하고 죄다 먹다.", "희붐하다 : 날이 새려고 빛이 희미하게 돌아 약간 밝은 듯하다."], "answer": 1}, {"no": 9, "type": "mc", "q": "KBS 전국노래자랑의 2023년 7월 30일 방송일정을 찾아보세요.", "opts": ["<강원특별자치도 인제군>편", "<충남 서산시>편", "<전북 부안군>편", "<전남 보성군>편", "<경북 의성군>편"], "answer": 2}, {"no": 10, "type": "mc", "q": "대한민국을 입국하는 해외입국자는 검역정보 사전입력시스템(Q-CODE)을 사용하여 입국 전 사전입력을 진행해야 합니다. 검역정보 사전입력 시스템 ‘STEP1. 약관동의’에서 개인정보, 고유식별 정보, 민감정보의 정보보유 기간은 얼마만큼인지 찾아보세요.", "opts": ["1개월", "2개월", "3개월", "6개월", "12개월"], "answer": 1}, {"no": 11, "type": "mc", "q": "충남에 살고 있는 60세 홍길동 님은 어제 방문한 여수해상케이블카 탑승권을 가지고 오늘 2023 순천만국제정원박람회 현장에서 일반보통권 입장권을 구매했습니다, 할인받아 구매한 박람회 입장권 가격은 얼마인가요?", "opts": ["6,000원", "8,000원", "9,000원", "12,000원", "15,000원"], "answer": 3}, {"no": 12, "type": "mc", "q": "다음 중 기상청 발표 기준으로 우리나라에 영향을 준 태풍 개수가 가장 많았던 연도를 찾아보세요.", "opts": ["2018년", "2019년", "2020년", "2021년", "2022년"], "answer": 1}, {"no": 13, "type": "mc", "q": "한국관광공사에서 2023년 7월 가볼 만한 곳으로 추천한 ‘풍류가 깃든 계곡’이 아닌 곳은 어디인지 찾아보세요.", "opts": ["동해 무릉계곡", "부안 봉래구곡", "서울 수성동계곡", "청송 절곡계곡", "함양 화림동계곡"], "answer": 3}, {"no": 14, "type": "mc", "q": "2023년 7월 1일 개통한 서해선 대곡~소사구간은 총 6개 역, 18.3km를 연결하는 복선전철입니다. 그중에서 김포공항역은 5개 노선이 만나는 국내 첫 ‘퀸튜플(5개) 환승역’에 이름을 올렸습니다. 다음 서해선 중 환승역이 아닌 곳은 어디인지 찾아보세요.", "opts": ["대곡", "능곡", "원종", "부천종합운동장", "소사"], "answer": 2}, {"no": 15, "type": "mc", "q": "충청북도 청주시 버스정류장 번호 1657에 정차하는 버스번호가 아닌 것을 찾아보세요.", "opts": ["20-1", "30-2", "512-3", "811-2", "843"], "answer": 0}, {"no": 16, "type": "short", "q": "(주관식) 국제표준도서번호(ISBN) 9780099552444의 저자가 노벨문학상을 수상한 연도를 찾아보세요(숫자).", "answer": ["2013"], "placeholder": "숫자만 입력"}, {"no": 17, "type": "short", "q": "(주관식) ‘국새 칙명지보’는 1897년 고종이 대한제국을 선포하고 황제로서 등극하면서 황제의 명령을 백성에게 알리기 위한 문서에 사용하기 위해 제작된 대한제국 국새 10과 중 하나입니다. ‘국새 칙명지보’의 한자를 찾아 입력해 주세요(한자).", "answer": ["國璽 勅命之寶", "國璽勅命之寶"], "placeholder": "한자로 입력"}, {"no": 18, "type": "task", "taskIcon": "NIA pay", "q": "(작업형) “NIA pay” 아이콘을 누르고 작업을 시작합니다. NIA pay 앱에서 YOUNG 은행 ATM 출금으로 10만원(5만원권 2매)을 찾으려고 합니다. YOUNG 은행 계좌 비밀번호는 「5681」, 거래비밀번호는 「672419」입니다. 마지막 단계 출금확인에서 ‘확인’ 단추를 눌러 출금작업을 완료합니다."}, {"no": 19, "type": "selectform", "formTitle": "본인 인증", "formNote": "회원 가입 본인 인증 정보를 입력하세요.", "q": "(실무형) 회원 가입 본인 인증을 하려고 합니다. 홍길순(성명), 내국인, 여성, 1987년 2월 1일(생년월일), 010-3456-7890(전화번호) 정보를 입력하여 본인 인증 작업을 완성하십시오.", "groups": [{"key": "name", "label": "성 명", "type": "text", "placeholder": "성명 입력", "answer": {"input": "홍길순"}}, {"key": "nation", "label": "국적", "type": "radio", "options": ["내국인", "외국인"], "answer": {"choice": "내국인"}}, {"key": "sex", "label": "성별", "type": "radio", "options": ["남성", "여성"], "answer": {"choice": "여성"}}, {"key": "birth", "label": "생년월일", "type": "text", "placeholder": "8자리 숫자로 입력", "answer": {"input": "19870201"}}, {"key": "phone", "label": "전화번호", "type": "text", "placeholder": "‘-’ 하이픈 없이 입력", "answer": {"input": "01034567890"}}]}];
+const IMAGES = {};
+const SCORE_MODE = "count";
+const TOTAL = QUESTIONS.length;
+
+let division='', cur=0;
+let answers={};       // 저장된(확정) 답안만 들어감
+let draft={};         // 현재 화면에서 입력 중인 임시값
+let taskState={};
+let timeLeft=60*60, timerId=null;
+
+const $=id=>document.getElementById(id);
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+const CIRC=['①','②','③','④','⑤'];
+
+/* ---------- LOGIN ---------- */
+function openDivision(){$('divisionMask').classList.add('open');}
+function closeDivision(e){$('divisionMask').classList.remove('open');}
+function pickDivision(v){division=v;const b=$('divisionText');b.textContent=v;b.parentElement.classList.add('filled');closeDivision();}
+function enterExam(){
+  const r=$('regNo').value.trim(), n=$('userName').value.trim();
+  $('noticeName').textContent=n;
+  $('loginScreen').classList.add('hidden');
+  $('noticeScreen').classList.remove('hidden');
+}
+function backToLogin(){$('noticeScreen').classList.add('hidden');$('loginScreen').classList.remove('hidden');}
+
+/* ---------- NOTICE -> EXAM ---------- */
+function beginExam(){
+  $('noticeScreen').classList.add('hidden');
+  $('examScreen').classList.remove('hidden');
+  bindEvents();
+  cur=0; renderQ(); startTimer();
+}
+
+function startTimer(){
+  updateTimers();
+  timerId=setInterval(()=>{
+    timeLeft--;
+    if(timeLeft<=0){clearInterval(timerId);commitDraft();gradeAndShow();return;}
+    updateTimers();
+  },1000);
+}
+function fmt(){const m=Math.ceil(timeLeft/60);return '⏱ '+m+'분';}
+function updateTimers(){const t=fmt();$('ehTimer').textContent=t;$('stTimer').textContent=t;}
+
+/* ---------- RENDER QUESTION ---------- */
+function renderQ(){
+  const q=QUESTIONS[cur];
+  $('ehQno').textContent='문항 '+(cur+1)+' / '+TOTAL;
+  // draft 초기값 = 저장된 답안 복사
+  draft[q.no]=deepGet(answers,q.no);
+
+  const tagMap={mc:'객관식',short:'주관식',longtext:'주관식',task:'작업형',visa:'실무형',cardpay:'실무형',selectform:'실무형'};
+  const tagCls=(q.type==='short'||q.type==='longtext')?'short':q.type==='task'?'task':(q.type==='visa'||q.type==='cardpay'||q.type==='selectform')?'visa':'';
+  let h='';
+  h+='<div class="qbar" onclick="openJump()"><div class="l"><span class="ic">≣</span> 문제 '+q.no+'</div><span class="chev">▾</span></div>';
+  const ptsHtml = SCORE_MODE==='count' ? '' : '<span class="qpts2">'+q.points+'점</span>';
+  h+='<div class="qbody">'+ptsHtml+'<span class="qtag2 '+tagCls+'">'+tagMap[q.type]+'</span>';
+  h+='<div class="qtext2">'+esc(q.q)+'</div>';
+  if(q.img) h+='<div class="qimg2"><img src="data:image/jpeg;base64,'+IMAGES[q.img]+'"></div>';
+  h+='</div>';
+
+  if(q.type==='mc'){
+    h+='<div class="opts2">';
+    q.opts.forEach((o,i)=>{
+      const sel=draft[q.no]===i?' sel':'';
+      h+='<div class="opt2'+sel+'" data-mc="'+i+'"><span class="mk">'+CIRC[i]+'</span><span class="tx">'+esc(o)+'</span></div>';
+    });
+    h+='</div>';
+  } else if(q.type==='short'){
+    const v=draft[q.no]||'';
+    h+='<div class="qbody field2"><div class="lbl2">정답 입력</div>';
+    h+='<input type="text" data-short="1" placeholder="'+esc(q.placeholder||'')+'" value="'+esc(v)+'"></div>';
+  } else if(q.type==='longtext'){
+    const v=draft[q.no]||'';
+    h+='<div class="qbody field2"><div class="lbl2">정답 입력 (텍스트 변환 후 입력)</div>';
+    h+='<textarea data-short="1" class="longinput" placeholder="'+esc(q.placeholder||'')+'">'+esc(v)+'</textarea></div>';
+  } else if(q.type==='task'){
+    const st=(draft[q.no]&&draft[q.no].task)||taskState[q.no]||'';
+    const icon=q.taskIcon||'CAFE';
+    h+='<div class="qbody"><div class="task-box2"><div class="t">⚙ 작업형 안내</div><p>실제 대회에서는 화면의 “'+esc(icon)+'” 앱을 직접 조작합니다. 이 모의에서는 작업 완료 여부를 스스로 체크 후 저장하세요.</p></div>';
+    h+='<div class="task-self2"><div class="lbl2">작업을 완료하셨나요?</div><div class="selfbtns2">';
+    h+='<button class="selfbtn2'+(st==='done'?' on-done':'')+'" data-task="done">✓ 완료함</button>';
+    h+='<button class="selfbtn2'+(st==='skip'?' on-skip':'')+'" data-task="skip">건너뜀</button>';
+    h+='</div></div></div>';
+  } else if(q.type==='cardpay'){
+    const a=draft[q.no]||{};
+    h+='<div class="qbody visa-form2"><div class="vh">카드납부 정보 입력</div>';
+    h+='<div class="vsub">신분증과 신용카드 정보를 참고하여 입력하세요.</div>';
+    q.fields.forEach(f=>{
+      h+='<div class="vrow2"><div class="lbl2">'+esc(f.label)+'</div>';
+      if(f.type==='select'){
+        h+='<select data-card="'+f.key+'" class="cardsel">';
+        f.options.forEach(o=>{const s=(a[f.key]||'')===o?' selected':'';h+='<option value="'+esc(o)+'"'+s+'>'+esc(o)+'</option>';});
+        h+='</select>';
+      } else if(f.type==='cardno'){
+        const cv=a[f.key]||['','','',''];
+        h+='<div class="cardno-row">';
+        for(let i=0;i<4;i++){
+          h+='<input type="text" inputmode="numeric" maxlength="4" data-cardno="'+i+'" class="cardno-box" value="'+esc(cv[i]||'')+'">';
+        }
+        h+='</div>';
+      } else {
+        h+='<input type="text" data-card="'+f.key+'" placeholder="'+esc(f.placeholder||'')+'" value="'+esc(a[f.key]||'')+'">';
+      }
+      h+='</div>';
+    });
+    h+='</div>';
+  } else if(q.type==='selectform'){
+    const a=draft[q.no]||{};
+    h+='<div class="qbody sform"><div class="vh">'+esc(q.formTitle||'발급 정보 선택')+'</div>';
+    if(q.formNote) h+='<div class="vsub">'+esc(q.formNote)+'</div>';
+    q.groups.forEach(g=>{
+      const cur=a[g.key]||{};
+      h+='<div class="sf-group"><div class="sf-glabel">'+esc(g.label)+'</div>';
+      if(g.type==='text'){
+        h+='<input type="text" class="sf-text" data-sftext="'+g.key+'" placeholder="'+esc(g.placeholder||'')+'" value="'+esc(cur.input||'')+'">';
+      } else {
+        (g.options||[]).forEach((o,oi)=>{
+          const checked=cur.choice===o;
+          h+='<label class="sf-opt'+(checked?' on':'')+'" data-sf="'+g.key+'" data-opt="'+esc(o)+'">';
+          h+='<span class="sf-radio">'+(checked?'●':'')+'</span><span class="sf-otxt">'+esc(o)+'</span>';
+          if(g.hasInput && o.indexOf('직접입력')>=0){
+            h+='<input type="text" inputmode="numeric" class="sf-num" data-sfnum="'+g.key+'" value="'+esc(cur.input||'')+'" placeholder="○">';
+          }
+          h+='</label>';
+        });
+      }
+      h+='</div>';
+    });
+    h+='</div>';
+  } else if(q.type==='visa'){
+    const a=draft[q.no]||{};
+    h+='<div class="qbody visa-form2"><div class="vh">APPLICANT / PASSPORT INFORMATION</div>';
+    h+='<div class="vsub">Refer to your passport and enter all information in the same format.</div>';
+    q.fields.forEach(f=>{
+      h+='<div class="vrow2"><div class="lbl2">'+esc(f.label)+'</div>';
+      if(f.type==='date'){
+        const days=[],mons=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'],yrs=[];
+        for(let d=1;d<=31;d++)days.push(String(d).padStart(2,'0'));
+        for(let y=2015;y<=2035;y++)yrs.push(String(y));
+        const cv=a[f.key]||{d:'',m:'',y:''};
+        h+='<div class="date-row2">'+selH('Day',days,cv.d,f.key,'d')+selH('Month',mons,cv.m,f.key,'m')+selH('Year',yrs,cv.y,f.key,'y')+'</div>';
+      } else {
+        h+='<input type="text" data-visa="'+f.key+'" value="'+esc(a[f.key]||'')+'">';
+      }
+      h+='</div>';
+    });
+    h+='</div>';
+  }
+  $('qContainer').innerHTML=h;
+  renderNav();
+  document.querySelector('.estage').scrollTop=0;
+}
+function selH(ph,arr,val,key,part){
+  let h='<select data-date="'+key+'" data-part="'+part+'"><option value="">'+ph+'</option>';
+  arr.forEach(o=>{h+='<option value="'+o+'"'+(o===val?' selected':'')+'>'+o+'</option>';});
+  return h+'</select>';
+}
+function deepGet(obj,no){
+  const v=obj[no];
+  if(v&&typeof v==='object') return JSON.parse(JSON.stringify(v));
+  return v;
+}
+
+function renderNav(){
+  const inner=$('enavInner');
+  const isLast=cur===TOTAL-1;
+  let h='';
+  // 이전 버튼 (첫 문제에서는 현황표로 보내지 않고 비활성 느낌) -> 첫문제는 '현황표'대신 비활성
+  if(cur>0) h+='<button class="nbtn nbtn-sub" onclick="goPrev()">이전</button>';
+  else h+='<button class="nbtn nbtn-sub" onclick="openStatus()">현황표</button>';
+  h+='<button class="nbtn nbtn-save" onclick="saveAnswer()">답안저장</button>';
+  if(isLast) h+='<button class="nbtn nbtn-end" onclick="openStatus()">현황표</button>';
+  else h+='<button class="nbtn nbtn-next" onclick="goNext()">다음</button>';
+  inner.innerHTML=h;
+}
+
+/* ---------- INPUT EVENTS (draft만 갱신) ---------- */
+function bindEvents(){
+  const c=$('qContainer');
+  c.addEventListener('click',e=>{
+    const o=e.target.closest('[data-mc]'); if(o){pickMC(+o.dataset.mc);return;}
+    const t=e.target.closest('[data-task]'); if(t){setTask(t.dataset.task);return;}
+    const sf=e.target.closest('[data-sf]');
+    if(sf){
+      // 숫자 입력칸 클릭은 라디오 선택만 하고 입력은 막지 않음
+      const q=QUESTIONS[cur];
+      draft[q.no]=draft[q.no]||{};
+      const key=sf.dataset.sf, opt=sf.dataset.opt;
+      draft[q.no][key]=draft[q.no][key]||{};
+      draft[q.no][key].choice=opt;
+      // 같은 그룹 라디오 갱신
+      c.querySelectorAll('[data-sf="'+key+'"]').forEach(el=>{
+        const on=el.dataset.opt===opt;
+        el.classList.toggle('on',on);
+        const rd=el.querySelector('.sf-radio'); if(rd) rd.textContent=on?'●':'';
+      });
+      return;
+    }
+  });
+  c.addEventListener('input',e=>{
+    const t=e.target, q=QUESTIONS[cur];
+    if(t.dataset.short!==undefined){draft[q.no]=t.value;}
+    else if(t.dataset.visa!==undefined){draft[q.no]=draft[q.no]||{};draft[q.no][t.dataset.visa]=t.value;}
+    else if(t.dataset.card!==undefined){draft[q.no]=draft[q.no]||{};draft[q.no][t.dataset.card]=t.value;}
+    else if(t.dataset.sfnum!==undefined){
+      draft[q.no]=draft[q.no]||{};
+      const key=t.dataset.sfnum;
+      draft[q.no][key]=draft[q.no][key]||{};
+      draft[q.no][key].input=t.value;
+    }
+    else if(t.dataset.sftext!==undefined){
+      draft[q.no]=draft[q.no]||{};
+      const key=t.dataset.sftext;
+      draft[q.no][key]=draft[q.no][key]||{};
+      draft[q.no][key].input=t.value;
+    }
+  });
+  c.addEventListener('change',e=>{
+    const t=e.target,q=QUESTIONS[cur];
+    if(t.dataset.date!==undefined){
+      draft[q.no]=draft[q.no]||{};
+      draft[q.no][t.dataset.date]=draft[q.no][t.dataset.date]||{d:'',m:'',y:''};
+      draft[q.no][t.dataset.date][t.dataset.part]=t.value;
+    } else if(t.dataset.card!==undefined && t.tagName==='SELECT'){
+      draft[q.no]=draft[q.no]||{};draft[q.no][t.dataset.card]=t.value;
+    }
+  });
+}
+function pickMC(i){const q=QUESTIONS[cur];draft[q.no]=i;
+  document.querySelectorAll('.opt2').forEach((el,idx)=>el.classList.toggle('sel',idx===i));}
+function setTask(v){const q=QUESTIONS[cur];draft[q.no]={task:v};
+  document.querySelectorAll('[data-task]').forEach(b=>{
+    b.classList.toggle('on-done',b.dataset.task==='done'&&v==='done');
+    b.classList.toggle('on-skip',b.dataset.task==='skip'&&v==='skip');
+  });}
+
+/* ---------- 변경 여부 체크 ---------- */
+function isDirty(){
+  const q=QUESTIONS[cur];
+  return JSON.stringify(normVal(draft[q.no]))!==JSON.stringify(normVal(answers[q.no]));
+}
+function normVal(v){
+  if(v===undefined||v===null||v==='') return null;
+  if(typeof v==='object'&&Object.keys(v).length===0) return null;
+  return v;
+}
+function hasDraftContent(){
+  const q=QUESTIONS[cur];const v=draft[q.no];
+  if(v===undefined||v===null||v==='') return false;
+  if(typeof v==='object') return Object.keys(v).length>0;
+  return true;
+}
+
+/* ---------- SAVE / NAV ---------- */
+function saveAnswer(){
+  const q=QUESTIONS[cur];
+  const v=draft[q.no];
+  if(v!==undefined){
+    answers[q.no]=(typeof v==='object'&&v!==null)?JSON.parse(JSON.stringify(v)):v;
+    if(q.type==='task'&&v&&v.task) taskState[q.no]=v.task;
+  }
+  // 저장 후 다음 문제로
+  if(cur<TOTAL-1){cur++;renderQ();}
+  else {flashSaved();}
+}
+function flashSaved(){
+  showAlert('saved','답안이 저장되었습니다.', [{t:'확인',cls:'',fn:closeAlert}]);
+}
+function goNext(){
+  // 변경되었는데 저장 안한 경우 경고
+  if(isDirty() && hasDraftContent()){
+    showAlert('edit','정답이 변경되었습니다.<br>저장 후 이동하시기 바랍니다.',[{t:'확인',cls:'',fn:closeAlert}]);
+    return;
+  }
+  if(cur<TOTAL-1){cur++;renderQ();}
+}
+function goPrev(){
+  if(isDirty() && hasDraftContent()){
+    showAlert('edit','정답이 변경되었습니다.<br>저장 후 이동하시기 바랍니다.',[{t:'확인',cls:'',fn:closeAlert}]);
+    return;
+  }
+  if(cur>0){cur--;renderQ();}
+}
+function commitDraft(){ /* 타임아웃시 현재 draft는 버림(저장된 것만 채점) */ }
+
+/* ---------- ALERT ---------- */
+function showAlert(kind,msg,actions){
+  const icon=kind==='edit'?'✎':kind==='saved'?'✓':kind==='end'?'⏹':'?';
+  const icCls=kind==='edit'?'':'ask';
+  let h='<div class="alert-ic '+icCls+'">'+icon+'</div><p>'+msg+'</p><div class="alert-actions">';
+  actions.forEach((a,i)=>{h+='<button class="alert-btn '+(a.cls||'')+'" data-ai="'+i+'">'+a.t+'</button>';});
+  h+='</div>';
+  const box=$('alertBox');box.innerHTML=h;
+  box.querySelectorAll('[data-ai]').forEach(b=>b.onclick=()=>actions[+b.dataset.ai].fn());
+  $('alertMask').classList.add('open');
+}
+function closeAlert(){$('alertMask').classList.remove('open');}
+
+/* ---------- JUMP SHEET ---------- */
+function openJump(){buildJump();$('jumpMask').classList.add('open');}
+function closeJump(e){$('jumpMask').classList.remove('open');}
+function buildJump(){
+  let h='';
+  QUESTIONS.forEach((q,i)=>{
+    const saved=isSaved(q);
+    h+='<div class="jump-item" data-jump="'+i+'"><span>문제 '+q.no+'</span><span class="st '+(saved?'saved':'none')+'">'+(saved?'저장됨':'미저장')+'</span></div>';
+  });
+  const jl=$('jumpList');jl.innerHTML=h;
+  jl.querySelectorAll('[data-jump]').forEach(el=>el.onclick=()=>jumpTo(+el.dataset.jump));
+}
+function jumpTo(i){
+  // 이동 전 변경분 경고
+  if(isDirty() && hasDraftContent()){
+    closeJump();
+    showAlert('edit','정답이 변경되었습니다.<br>저장 후 이동하시기 바랍니다.',[{t:'확인',cls:'',fn:closeAlert}]);
+    return;
+  }
+  closeJump();
+  // 현황표에 있었다면 시험화면으로
+  if(!$('statusScreen').classList.contains('hidden')){
+    $('statusScreen').classList.add('hidden');$('examScreen').classList.remove('hidden');
+  }
+  cur=i;renderQ();
+}
+
+/* ---------- STATUS ---------- */
+function isSaved(q){
+  if(q.type==='task') return !!taskState[q.no];
+  const a=answers[q.no];
+  if(a===undefined||a===null||a==='') return false;
+  if(typeof a==='object') return Object.keys(a).length>0;
+  return true;
+}
+function savedLabel(q){
+  if(!isSaved(q)) return null;
+  if(q.type==='mc') return CIRC[answers[q.no]]+' '+q.opts[answers[q.no]];
+  if(q.type==='short') return answers[q.no];
+  if(q.type==='longtext'){const t=answers[q.no]||'';return t.length>16?t.slice(0,16)+'…':t;}
+  if(q.type==='task') return taskState[q.no]==='done'?'완료함':'건너뜀';
+  if(q.type==='visa'){
+    const a=answers[q.no];const fam=a.family||'',giv=a.given||'';
+    return (fam+' '+giv).trim()||'입력됨';
+  }
+  if(q.type==='cardpay'){
+    const a=answers[q.no];return (a.issuer&&a.issuer!=='선택하세요')?a.issuer:'입력됨';
+  }
+  if(q.type==='selectform'){
+    const a=answers[q.no]||{};
+    const n=q.groups.filter(g=>{const c=a[g.key]; return c && (c.choice || c.input);}).length;
+    return n+'개 항목 입력';
+  }
+  return '저장됨';
+}
+function openStatus(){
+  // 현재 변경분 경고
+  if(isDirty() && hasDraftContent()){
+    showAlert('edit','정답이 변경되었습니다.<br>저장 후 이동하시기 바랍니다.',[{t:'확인',cls:'',fn:closeAlert}]);
+    return;
+  }
+  $('examScreen').classList.add('hidden');
+  $('statusScreen').classList.remove('hidden');
+  buildStatus();
+  window.scrollTo(0,0);
+}
+function backToExam(){
+  $('statusScreen').classList.add('hidden');
+  $('examScreen').classList.remove('hidden');
+  renderQ();
+}
+function buildStatus(){
+  let h='';
+  QUESTIONS.forEach((q,i)=>{
+    const lab=savedLabel(q);
+    if(lab){
+      let icon=q.type==='mc'?CIRC[answers[q.no]]+' ':'';
+      let txt = q.type==='mc'? q.opts[answers[q.no]] : lab;
+      h+='<div class="st-item" data-sj="'+i+'"><span class="sn">문제 '+q.no+'</span><span class="sa"><span class="av">'+esc(txt)+'</span><span class="arr">›</span></span></div>';
+    } else {
+      h+='<div class="st-item" data-sj="'+i+'"><span class="sn">문제 '+q.no+'</span><span class="sa none">미저장 <span class="arr">›</span></span></div>';
+    }
+  });
+  const sl=$('stList');sl.innerHTML=h;
+  sl.querySelectorAll('[data-sj]').forEach(el=>el.onclick=()=>{
+    $('statusScreen').classList.add('hidden');$('examScreen').classList.remove('hidden');
+    cur=+el.dataset.sj;renderQ();
+  });
+}
+function confirmEnd(){
+  const unsaved=QUESTIONS.filter(q=>!isSaved(q)).length;
+  let msg='시험을 종료하시겠습니까?';
+  if(unsaved>0) msg='아직 '+unsaved+'문항이 미저장 상태입니다.<br>그래도 종료하시겠습니까?';
+  showAlert('end',msg,[
+    {t:'취소',cls:'sec',fn:closeAlert},
+    {t:'종료',cls:'',fn:()=>{closeAlert();clearInterval(timerId);gradeAndShow();}}
+  ]);
+}
+
+/* ---------- GRADE ---------- */
+function norm(s){return String(s||'').replace(/\s+/g,'').replace(/[.,()\[\]\-_~\u00b7\u318d\u2019'"]/g,'').toUpperCase();}
+function gradeAndShow(){
+  const COUNT = SCORE_MODE==='count';
+  let earned=0,total=0,correct=0,wrong=0;const reviews=[];
+  QUESTIONS.forEach(q=>{
+    const pts = COUNT?1:q.points;
+    total+=pts;
+    if(q.type==='mc'){
+      const ua=answers[q.no];const ok=ua===q.answer;
+      if(ok){earned+=pts;correct++;}else wrong++;
+      reviews.push({q,ok,kind:'mc',ua,pts});
+    } else if(q.type==='short'){
+      const ua=answers[q.no]||'';const ok=q.answer.some(a=>norm(a)===norm(ua));
+      if(ok){earned+=pts;correct++;}else wrong++;
+      reviews.push({q,ok,kind:'short',ua,pts});
+    } else if(q.type==='longtext'){
+      const ua=answers[q.no]||'';const ok=q.answer.some(a=>norm(a)===norm(ua));
+      if(ok){earned+=pts;correct++;}else wrong++;
+      reviews.push({q,ok,kind:'longtext',ua,pts});
+    } else if(q.type==='task'){
+      const done=taskState[q.no]==='done';
+      if(done){earned+=pts;correct++;}else wrong++;
+      reviews.push({q,ok:done,kind:'task',pts});
+    } else if(q.type==='cardpay'){
+      const a=answers[q.no]||{};let allok=true;const detail=[];
+      q.fields.forEach(f=>{
+        let uv,ok;
+        if(f.type==='cardno'){
+          const arr=a[f.key]||['','','',''];uv=arr.join('');
+          ok=f.answer.some(x=>norm(x)===norm(uv));
+        } else {
+          uv=a[f.key]||'';ok=f.answer.some(x=>norm(x)===norm(uv));
+        }
+        if(!ok)allok=false;
+        detail.push({label:f.label,uv:uv,correct:f.answer[0],ok});
+      });
+      let got;
+      if(COUNT){ got=allok?1:0; if(allok)correct++; else wrong++; }
+      else { got=0; q.fields.forEach((f,i)=>{ if(detail[i].ok) got+=(f.each||0); }); }
+      earned+=got;
+      reviews.push({q,kind:'cardpay',detail,got,allok,pts});
+    } else if(q.type==='selectform'){
+      const a=answers[q.no]||{};let allok=true;const detail=[];
+      q.groups.forEach(g=>{
+        const cur=a[g.key]||{};const ans=g.answer;
+        let ok, uvText, coText;
+        if(g.type==='text'){
+          ok = norm(cur.input)===norm(ans.input);
+          uvText = cur.input||'(미입력)';
+          coText = ans.input;
+        } else {
+          ok = norm(cur.choice)===norm(ans.choice);
+          if(ok && ans.input!==undefined){ ok = norm(cur.input)===norm(ans.input); }
+          uvText = cur.choice||'(미선택)';
+          if(cur.choice && cur.choice.indexOf('직접입력')>=0) uvText += ' ['+(cur.input||'')+']';
+          coText = ans.choice + (ans.input!==undefined?' ['+ans.input+']':'');
+        }
+        if(!ok)allok=false;
+        detail.push({label:g.label,uv:uvText,correct:coText,ok});
+      });
+      let got;
+      if(COUNT){ got=allok?1:0; if(allok)correct++; else wrong++; }
+      else { got=0; q.groups.forEach((g,i)=>{ if(detail[i].ok) got+=(g.each||0); }); }
+      earned+=got;
+      reviews.push({q,kind:'selectform',detail,got,allok,pts});
+    } else if(q.type==='visa'){
+      const a=answers[q.no]||{};let allok=true;const detail=[];
+      q.fields.forEach(f=>{
+        let uv,ok;
+        if(f.type==='date'){const dv=a[f.key]||{d:'',m:'',y:''};uv=((dv.d||'')+' '+(dv.m||'')+' '+(dv.y||'')).trim();ok=norm(uv)===norm(f.answer);}
+        else{uv=a[f.key]||'';ok=f.answer.some(x=>norm(x)===norm(uv));}
+        if(!ok)allok=false;
+        detail.push({label:f.label,uv:uv,correct:f.type==='date'?f.answer:f.answer[0],ok});
+      });
+      let got;
+      if(COUNT){ got = allok?1:0; if(allok)correct++; else wrong++; }
+      else { got=0; q.fields.forEach((f,i)=>{ if(detail[i].ok) got+=(f.each||0); }); }
+      earned+=got;
+      reviews.push({q,kind:'visa',detail,got,allok,pts});
+    }
+  });
+  showResult(earned,total,correct,wrong,reviews,COUNT);
+}
+function showResult(earned,total,correct,wrong,reviews,COUNT){
+  $('examScreen').classList.add('hidden');$('statusScreen').classList.add('hidden');
+  const pct=Math.round(earned/total*100);
+  const c=2*Math.PI*64, off=c*(1-pct/100);
+  const color=pct>=80?'var(--ok)':pct>=60?'var(--amber)':'var(--bad)';
+  let h='<div class="ic">'+(pct>=80?'🎉':pct>=60?'👍':'💪')+'</div><h1>채점 결과</h1>';
+  h+='<div class="sub">총 '+TOTAL+'문항'+(COUNT?'':' / 100점 만점')+'</div>';
+  h+='<div class="ring"><svg width="160" height="160"><circle cx="80" cy="80" r="64" fill="none" stroke="#e6e9f0" stroke-width="12"/>';
+  h+='<circle cx="80" cy="80" r="64" fill="none" stroke="'+color+'" stroke-width="12" stroke-linecap="round" stroke-dasharray="'+c+'" stroke-dashoffset="'+off+'"/></svg>';
+  h+='<div class="mid"><div class="pct" style="color:'+color+'">'+earned+'</div><div class="lab">/ '+total+(COUNT?'문항':'점')+'</div></div></div>';
+  h+='<div class="sumrow"><div class="sumcell ok"><div class="v">'+correct+'</div><div class="k">정답</div></div>';
+  h+='<div class="sumcell bad"><div class="v">'+wrong+'</div><div class="k">오답</div></div>';
+  h+='<div class="sumcell"><div class="v">'+pct+'%</div><div class="k">정답률</div></div></div>';
+  h+='<div class="rev-title">문항별 결과</div>';
+  reviews.forEach(r=>{
+    const q=r.q;h+='<div class="rev"><div class="rev-h">';
+    if(r.kind==='task') h+='<div class="rev-badge '+(r.ok?'ok':'bad')+'">'+(r.ok?'✓':'✕')+'</div>';
+    else if(r.kind==='visa'||r.kind==='cardpay'||r.kind==='selectform'){h+='<div class="rev-badge '+(r.allok?'ok':'bad')+'">'+(r.allok?'✓':'!')+'</div>';}
+    else h+='<div class="rev-badge '+(r.ok?'ok':'bad')+'">'+(r.ok?'✓':'✕')+'</div>';
+    h+='<div class="rev-no">문제 '+q.no+'</div>';
+    if(!COUNT){
+      const gp=(r.kind==='visa'||r.kind==='cardpay'||r.kind==='selectform')?r.got:(r.ok?q.points:0);
+      h+='<div class="rev-pts">'+gp+' / '+q.points+'점</div>';
+    } else {
+      let okmark = (r.kind==='visa'||r.kind==='cardpay'||r.kind==='selectform')? r.allok : r.ok;
+      h+='<div class="rev-pts">'+(okmark?'정답':'오답')+'</div>';
+    }
+    h+='</div>';
+    h+='<div class="rev-q">'+esc(q.q.length>62?q.q.slice(0,62)+'…':q.q)+'</div>';
+    if(r.kind==='mc'){
+      const ua=r.ua!==undefined?CIRC[r.ua]+' '+q.opts[r.ua]:'(미응답)';
+      h+='<div class="rev-ans"><div class="row"><span class="k">내 답</span><span class="yours'+(r.ok?' match':'')+'">'+esc(ua)+'</span></div>';
+      if(!r.ok)h+='<div class="row"><span class="k">정답</span><span class="correct">'+CIRC[q.answer]+' '+esc(q.opts[q.answer])+'</span></div>';
+      h+='</div>';
+    } else if(r.kind==='short'){
+      h+='<div class="rev-ans"><div class="row"><span class="k">내 답</span><span class="yours'+(r.ok?' match':'')+'">'+esc(r.ua||'(미응답)')+'</span></div>';
+      if(!r.ok)h+='<div class="row"><span class="k">정답</span><span class="correct">'+esc(q.answer[0])+'</span></div>';
+      h+='</div>';
+    } else if(r.kind==='longtext'){
+      const short = (t)=> t.length>50?t.slice(0,50)+'…':t;
+      h+='<div class="rev-ans"><div class="row"><span class="k">내 답</span><span class="yours'+(r.ok?' match':'')+'">'+esc(r.ua?short(r.ua):'(미응답)')+'</span></div>';
+      if(!r.ok)h+='<div class="row"><span class="k">판정</span><span style="color:var(--muted);font-weight:500">원문과 정확히 일치해야 정답입니다(띄어쓰기·문장부호 제외).</span></div>';
+      h+='</div>';
+    } else if(r.kind==='task'){
+      h+='<div class="rev-ans"><div class="row"><span class="k">상태</span><span class="'+(r.ok?'correct':'yours')+'">'+(r.ok?'완료 처리됨':'미완료/건너뜀')+'</span></div>';
+      h+='<div class="row"><span class="k">안내</span><span style="color:var(--muted);font-weight:500">작업형은 실제 대회 화면 조작으로 평가됩니다.</span></div></div>';
+    } else if(r.kind==='visa'||r.kind==='cardpay'||r.kind==='selectform'){
+      h+='<div class="rev-ans">';
+      r.detail.forEach(d=>{h+='<div class="row"><span class="k">'+esc(d.label)+'</span><span class="yours'+(d.ok?' match':'')+'">'+esc(d.uv||'(미입력)')+'</span>';
+        if(!d.ok)h+=' <span class="correct">→ '+esc(d.correct)+'</span>';h+='</div>';});
+      h+='</div>';
+    }
+    h+='</div>';
+  });
+  h+='<button class="retry" onclick="location.reload()">다시 풀기</button>';
+  const rs=$('resultScreen');rs.innerHTML=h;rs.classList.remove('hidden');window.scrollTo(0,0);
+}
+</script>
+</body>
+</html>
